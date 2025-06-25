@@ -1,4 +1,4 @@
--- Advanced Roblox GUI with custom title, Speed, JumpPower, and simple ESP toggle
+-- Advanced movable GUI with toggle button
 
 local Rayfield = {}
 
@@ -23,46 +23,46 @@ function Rayfield:CreateWindow(title)
     TitleLabel.TextSize = 26
     TitleLabel.Parent = Frame
 
+    -- Make the frame draggable by dragging TitleLabel
+    local dragging = false
+    local dragInput, mousePos, framePos
+
+    TitleLabel.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = true
+            mousePos = input.Position
+            framePos = Frame.Position
+
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+
+    TitleLabel.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement then
+            dragInput = input
+        end
+    end)
+
+    game:GetService("UserInputService").InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            local delta = input.Position - mousePos
+            Frame.Position = UDim2.new(
+                framePos.X.Scale,
+                framePos.X.Offset + delta.X,
+                framePos.Y.Scale,
+                framePos.Y.Offset + delta.Y
+            )
+        end
+    end)
+
     return {
         ScreenGui = ScreenGui,
         Frame = Frame,
     }
-end
-
-function Rayfield:CreateSlider(parent, text, min, max, default, callback)
-    local yOffset = (#parent:GetChildren() * 45) + 10
-
-    local sliderLabel = Instance.new("TextLabel")
-    sliderLabel.Size = UDim2.new(0, 300, 0, 20)
-    sliderLabel.Position = UDim2.new(0, 10, 0, yOffset)
-    sliderLabel.BackgroundTransparency = 1
-    sliderLabel.TextColor3 = Color3.new(1, 1, 1)
-    sliderLabel.Text = text .. ": " .. tostring(default)
-    sliderLabel.Font = Enum.Font.Gotham
-    sliderLabel.TextSize = 18
-    sliderLabel.Parent = parent
-
-    local slider = Instance.new("TextBox")
-    slider.Size = UDim2.new(0, 300, 0, 30)
-    slider.Position = UDim2.new(0, 10, 0, yOffset + 20)
-    slider.BackgroundColor3 = Color3.fromRGB(70, 70, 80)
-    slider.TextColor3 = Color3.new(1, 1, 1)
-    slider.Text = tostring(default)
-    slider.Font = Enum.Font.Gotham
-    slider.TextSize = 18
-    slider.ClearTextOnFocus = false
-    slider.Parent = parent
-
-    slider.FocusLost:Connect(function()
-        local val = tonumber(slider.Text)
-        if val and val >= min and val <= max then
-            sliderLabel.Text = text .. ": " .. tostring(val)
-            callback(val)
-        else
-            slider.Text = tostring(default)
-            sliderLabel.Text = text .. ": " .. tostring(default)
-        end
-    end)
 end
 
 function Rayfield:CreateToggle(parent, text, default, callback)
@@ -98,21 +98,7 @@ function Rayfield:CreateToggle(parent, text, default, callback)
     end)
 end
 
--- Helper function: Create ESP box around player
-local function createEspBox(player)
-    local box = Instance.new("BoxHandleAdornment")
-    box.Name = "EspBox"
-    box.Adornee = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-    box.AlwaysOnTop = true
-    box.ZIndex = 10
-    box.Size = Vector3.new(4, 6, 4)
-    box.Color3 = Color3.fromRGB(255, 0, 0)
-    box.Transparency = 0.5
-    box.Parent = workspace.CurrentCamera
-    return box
-end
-
-local espBoxes = {}
+-- Usage example:
 
 local player = game.Players.LocalPlayer
 local character = player.Character or player.CharacterAdded:Wait()
@@ -120,46 +106,27 @@ local humanoid = character:WaitForChild("Humanoid")
 
 local window = Rayfield:CreateWindow("Ascii_Helper ComBot system")
 
+-- Toggle button to show/hide main window
+local toggleGuiButton = Instance.new("TextButton")
+toggleGuiButton.Size = UDim2.new(0, 100, 0, 40)
+toggleGuiButton.Position = UDim2.new(0, 10, 0, 10)
+toggleGuiButton.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+toggleGuiButton.TextColor3 = Color3.new(1, 1, 1)
+toggleGuiButton.Text = "Toggle GUI"
+toggleGuiButton.Font = Enum.Font.GothamBold
+toggleGuiButton.TextSize = 20
+toggleGuiButton.Parent = window.ScreenGui
+
+local guiVisible = true
+toggleGuiButton.MouseButton1Click:Connect(function()
+    guiVisible = not guiVisible
+    window.Frame.Visible = guiVisible
+end)
+
 Rayfield:CreateSlider(window.Frame, "WalkSpeed", 8, 250, humanoid.WalkSpeed, function(val)
     humanoid.WalkSpeed = val
 end)
 
 Rayfield:CreateSlider(window.Frame, "JumpPower", 20, 200, humanoid.JumpPower, function(val)
     humanoid.JumpPower = val
-end)
-
-Rayfield:CreateToggle(window.Frame, "ESP Toggle", false, function(enabled)
-    if enabled then
-        -- Create ESP boxes for all players except local player
-        for _, plr in pairs(game.Players:GetPlayers()) do
-            if plr ~= player and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
-                if not espBoxes[plr] then
-                    espBoxes[plr] = createEspBox(plr)
-                end
-            end
-        end
-
-        -- Update boxes if players join/leave
-        game.Players.PlayerAdded:Connect(function(plr)
-            if plr ~= player then
-                plr.CharacterAdded:Connect(function(char)
-                    if espBoxes[plr] then espBoxes[plr]:Destroy() end
-                    espBoxes[plr] = createEspBox(plr)
-                end)
-            end
-        end)
-
-        game.Players.PlayerRemoving:Connect(function(plr)
-            if espBoxes[plr] then
-                espBoxes[plr]:Destroy()
-                espBoxes[plr] = nil
-            end
-        end)
-    else
-        -- Remove all ESP boxes
-        for plr, box in pairs(espBoxes) do
-            if box then box:Destroy() end
-        end
-        espBoxes = {}
-    end
 end)
