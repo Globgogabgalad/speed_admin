@@ -1,5 +1,3 @@
--- Advanced movable GUI with toggle button
-
 local Rayfield = {}
 
 function Rayfield:CreateWindow(title)
@@ -8,8 +6,8 @@ function Rayfield:CreateWindow(title)
     ScreenGui.Parent = game.CoreGui
 
     local Frame = Instance.new("Frame")
-    Frame.Size = UDim2.new(0, 320, 0, 320)
-    Frame.Position = UDim2.new(0.5, -160, 0.5, -160)
+    Frame.Size = UDim2.new(0, 320, 0, 360)
+    Frame.Position = UDim2.new(0.5, -160, 0.5, -180)
     Frame.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
     Frame.BorderSizePixel = 0
     Frame.Parent = ScreenGui
@@ -23,15 +21,15 @@ function Rayfield:CreateWindow(title)
     TitleLabel.TextSize = 26
     TitleLabel.Parent = Frame
 
-    -- Make the frame draggable by dragging TitleLabel
-    local dragging = false
-    local dragInput, mousePos, framePos
+    -- Make the frame draggable by dragging the TitleLabel
+    local UserInputService = game:GetService("UserInputService")
+    local dragging, dragInput, dragStart, startPos
 
     TitleLabel.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 then
             dragging = true
-            mousePos = input.Position
-            framePos = Frame.Position
+            dragStart = input.Position
+            startPos = Frame.Position
 
             input.Changed:Connect(function()
                 if input.UserInputState == Enum.UserInputState.End then
@@ -47,14 +45,14 @@ function Rayfield:CreateWindow(title)
         end
     end)
 
-    game:GetService("UserInputService").InputChanged:Connect(function(input)
+    UserInputService.InputChanged:Connect(function(input)
         if input == dragInput and dragging then
-            local delta = input.Position - mousePos
+            local delta = input.Position - dragStart
             Frame.Position = UDim2.new(
-                framePos.X.Scale,
-                framePos.X.Offset + delta.X,
-                framePos.Y.Scale,
-                framePos.Y.Offset + delta.Y
+                startPos.X.Scale,
+                startPos.X.Offset + delta.X,
+                startPos.Y.Scale,
+                startPos.Y.Offset + delta.Y
             )
         end
     end)
@@ -63,6 +61,42 @@ function Rayfield:CreateWindow(title)
         ScreenGui = ScreenGui,
         Frame = Frame,
     }
+end
+
+function Rayfield:CreateSlider(parent, text, min, max, default, callback)
+    local yOffset = (#parent:GetChildren() * 45) + 10
+
+    local sliderLabel = Instance.new("TextLabel")
+    sliderLabel.Size = UDim2.new(0, 300, 0, 20)
+    sliderLabel.Position = UDim2.new(0, 10, 0, yOffset)
+    sliderLabel.BackgroundTransparency = 1
+    sliderLabel.TextColor3 = Color3.new(1, 1, 1)
+    sliderLabel.Text = text .. ": " .. tostring(default)
+    sliderLabel.Font = Enum.Font.Gotham
+    sliderLabel.TextSize = 18
+    sliderLabel.Parent = parent
+
+    local slider = Instance.new("TextBox")
+    slider.Size = UDim2.new(0, 300, 0, 30)
+    slider.Position = UDim2.new(0, 10, 0, yOffset + 20)
+    slider.BackgroundColor3 = Color3.fromRGB(70, 70, 80)
+    slider.TextColor3 = Color3.new(1, 1, 1)
+    slider.Text = tostring(default)
+    slider.Font = Enum.Font.Gotham
+    slider.TextSize = 18
+    slider.ClearTextOnFocus = false
+    slider.Parent = parent
+
+    slider.FocusLost:Connect(function()
+        local val = tonumber(slider.Text)
+        if val and val >= min and val <= max then
+            sliderLabel.Text = text .. ": " .. tostring(val)
+            callback(val)
+        else
+            slider.Text = tostring(default)
+            sliderLabel.Text = text .. ": " .. tostring(default)
+        end
+    end)
 end
 
 function Rayfield:CreateToggle(parent, text, default, callback)
@@ -106,25 +140,15 @@ local humanoid = character:WaitForChild("Humanoid")
 
 local window = Rayfield:CreateWindow("Ascii_Helper ComBot system")
 
--- Toggle button to show/hide main window
-local toggleGuiButton = Instance.new("TextButton")
-toggleGuiButton.Size = UDim2.new(0, 100, 0, 40)
-toggleGuiButton.Position = UDim2.new(0, 10, 0, 10)
-toggleGuiButton.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
-toggleGuiButton.TextColor3 = Color3.new(1, 1, 1)
-toggleGuiButton.Text = "Toggle GUI"
-toggleGuiButton.Font = Enum.Font.GothamBold
-toggleGuiButton.TextSize = 20
-toggleGuiButton.Parent = window.ScreenGui
-
-local guiVisible = true
-toggleGuiButton.MouseButton1Click:Connect(function()
-    guiVisible = not guiVisible
-    window.Frame.Visible = guiVisible
-end)
-
 Rayfield:CreateSlider(window.Frame, "WalkSpeed", 8, 250, humanoid.WalkSpeed, function(val)
     humanoid.WalkSpeed = val
+end)
+
+-- Add toggle button above JumpPower slider
+local jumpPowerIndex = #window.Frame:GetChildren() + 1 -- Get index for JumpPower slider start
+
+Rayfield:CreateToggle(window.Frame, "Toggle GUI Visibility", true, function(visible)
+    window.Frame.Visible = visible
 end)
 
 Rayfield:CreateSlider(window.Frame, "JumpPower", 20, 200, humanoid.JumpPower, function(val)
