@@ -6,3 +6,8 @@ Only works in executors
 # Why i made this only for executors???
 
 thou you might hack/exploit so... i made it like this.
+
+# I see grammar.lua, what is that?
+
+its a hitbox expander code. if you execute this one, it expands EVERY player's body/head hitboxes except yours. thats crazy right? NO. please use it on developing games or something...
+
