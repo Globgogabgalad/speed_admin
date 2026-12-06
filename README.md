@@ -27,3 +27,5 @@ code for speed command:
 ```lua
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Globgogabgalad/speed_admin/refs/heads/main/Spader_speed.lua"))()
 ```
+
+NOTE: Code works in executors too. An exploiter like YOU read this. or either you are a professional who gets full information.
