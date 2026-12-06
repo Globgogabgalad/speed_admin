@@ -11,3 +11,6 @@ thou you might hack/exploit so... i made it like this.
 
 its a hitbox expander code. if you execute this one, it expands EVERY player's body/head hitboxes except yours. thats crazy right? NO. please use it on developing games or something...
 
+# How the hell i run this on executor???
+
+either copy + paste or open view in raw to download... but for executors i got diffirent portions
