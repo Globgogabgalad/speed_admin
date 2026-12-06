@@ -14,3 +14,12 @@ its a hitbox expander code. if you execute this one, it expands EVERY player's b
 # How the hell i run this on executor???
 
 either copy + paste or open view in raw to download... but for executors i got diffirent portions
+
+code for hitbox expander (paste to executor):
+'''lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/Globgogabgalad/speed_admin/refs/heads/main/Grammar.lua"))()
+'''
+
+code for speed command:
+'''lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/Globgogabgalad/speed_admin/refs/heads/main/Spader_speed.lua"))()
